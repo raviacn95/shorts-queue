@@ -41,12 +41,12 @@ class PostError(Exception):
 
 
 def _clean(text: str) -> str:
-    token = os.environ.get("META_TOKEN", "")
+    token = os.environ.get("META_TOKEN", "").strip()
     return (text.replace(token, "[token]") if token else text)[:300]
 
 
 def _send(request: urllib.request.Request, timeout: int = 300) -> dict[str, Any]:
-    request.add_header("Authorization", "Bearer " + os.environ["META_TOKEN"])
+    request.add_header("Authorization", "Bearer " + os.environ["META_TOKEN"].strip())
     try:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
             return json.loads(reply.read().decode("utf-8") or "{}")
