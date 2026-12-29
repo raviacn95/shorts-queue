@@ -1,0 +1,36 @@
+name: Post today's Short
+on:
+  schedule:
+    - cron: "17 13 * * *"   # 18:47 India time; the script waits until 19:00
+    - cron: "47 14 * * *"   # 20:17, second try; never repeats what is already posted
+  workflow_dispatch:
+    inputs:
+      rehearse:
+        description: Check everything, publish nothing
+        type: boolean
+        default: true
+permissions:
+  contents: write           # only to save posted.json
+concurrency:
+  group: post
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /post_due.py
+            /queue.json
+            /posted.json
+          sparse-checkout-cone-mode: false
+      - name: Post
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          REHEARSE: ${{ inputs.rehearse }}
+        run: |
+          git config user.name "shorts-queue"
+          git config user.email "shorts-queue@users.noreply.github.com"
+          if [ "$REHEARSE" = "true" ]; then python3 post_due.py --rehearse; else python3 post_due.py; fi
